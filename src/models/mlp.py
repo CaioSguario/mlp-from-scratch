@@ -1,11 +1,6 @@
-if __package__ and "." in __package__:
-    from ..data.ndist import Dataset, as_batch
-    from ..loss import cross_entropy
-    from ..Tensor import Tensor
-else:
-    from data.ndist import Dataset, as_batch
-    from loss import cross_entropy
-    from Tensor import Tensor
+from data.ndist import Dataset, as_batch
+from losses import cross_entropy
+from arch.Tensor import Tensor
 
 
 class MLP:

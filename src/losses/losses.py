@@ -1,7 +1,4 @@
-if __package__ and "." in __package__:
-    from ..Tensor import Tensor
-else:
-    from Tensor import Tensor
+from arch.Tensor import Tensor
 
 
 def cross_entropy(logits: Tensor, targets: Tensor) -> Tensor:

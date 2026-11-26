@@ -4,10 +4,7 @@ from collections import defaultdict
 
 import numpy as np
 
-if __package__ and "." in __package__:
-    from ..Tensor import Tensor
-else:
-    from Tensor import Tensor
+from arch.Tensor import Tensor
 
 
 def as_batch(value):
@@ -51,6 +48,7 @@ class Dataset:
 def load_nist_dataset(base_dir="../dataset", max_samples_per_class=300, *, unique_images=False):
     from PIL import Image
 
+    # Used to avoid data leak in subsets: training, validation and testing
     seen = set()
     X = []
     y = []
@@ -61,18 +59,17 @@ def load_nist_dataset(base_dir="../dataset", max_samples_per_class=300, *, uniqu
     classes = digit_classes + letter_classes
     class_mapping = {c: idx for idx, c in enumerate(classes)}
     
-    print("Carregando imagens do dataset NIST SD19 local...")
+    print("Loading NIST SD19 local images...")
     for folder_name in sorted(os.listdir(base_dir)):
         if folder_name in class_mapping:
             class_idx = class_mapping[folder_name]
             folder_path = os.path.join(base_dir, folder_name)
             
             count = 0
-            # Varre as subpastas (ex: hsf_0, hsf_1, etc.)
             for root, dirs, files in os.walk(folder_path):
                 dirs.sort()
                 for file in sorted(files):
-                    if file.endswith(('.png', '.jpg', '.jpeg')): # Caso tenha convertido os binários para PNG
+                    if file.endswith(('.png', '.jpg', '.jpeg')):
                         img_path = os.path.join(root, file)
                         try:
                             with Image.open(img_path) as image:
@@ -98,7 +95,7 @@ def load_nist_dataset(base_dir="../dataset", max_samples_per_class=300, *, uniqu
     return Tensor(X) * (1.0 / 255.0), one_hot(y, len(classes))
 
 def load_nist_splits(base_dir="../dataset", max_samples_per_class=300, seed=42):
-    """Split distinct 28x28 images by class, targeting 70/15/15 percent."""
+    #Split distinct 28x28 images by class, targeting 70/15/15 percent
     X, y = load_nist_dataset(base_dir, max_samples_per_class, unique_images=True)
     by_class = defaultdict(list)
     for index, label in enumerate(y.argmax(axis=1).data.tolist()):
@@ -122,7 +119,7 @@ def load_nist_splits(base_dir="../dataset", max_samples_per_class=300, seed=42):
         train.extend(indices[2 * held_out:])
 
     if not train or not validation or not test:
-        raise ValueError("Imagens distintas insuficientes para formar treino, validação e teste.")
+        raise ValueError("Insuficient distinct images to create all subsets (training, validation and testing).")
     for indices in (train, validation, test):
         rng.shuffle(indices)
     dataset = Dataset(X, y)
