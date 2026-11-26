@@ -72,30 +72,6 @@ class Tensor:
 
         return out
 
-    # builds backward order 
-    # creates in topological order from the DFS
-    def build_topo(self, visited, v, topo):
-        if v in visited:
-            return
-
-        visited.add(v)
-
-        for parent in v._prev:
-            self.build_topo(visited, parent, topo)
-
-        topo.append(v)       
-
-
-    def backward(self):
-        topo = []
-        visited = set()
-        self.build_topo(visited, self, topo)
-
-        self.grad = np.ones_like(self.data)
-
-        for node in reversed(topo):
-            node._backward()
-
     # non-linear function
     def relu(self):
         # <= 0, becomes 0
@@ -107,3 +83,40 @@ class Tensor:
 
         out._backward = _backward
         return out
+
+    # sigmoid function
+    def sigmoid(self):
+        out_data = 1.0 / (1.0 + np.exp(-self.data))
+        out = Tensor(out_data, (self,))
+
+        def _backward():
+            self.grad += out.grad * (out.data * (1 - out.data))
+
+        out._backward = _backward
+        return out
+
+
+
+
+    # finds backward topological order
+    def build_topo(self, visited, v, topo):
+        if v in visited:
+            return
+
+        visited.add(v)
+
+        for parent in v._prev:
+            self.build_topo(visited, parent, topo)
+
+        topo.append(v)       
+
+    # calculates all gradients
+    def backward(self):
+        topo = []
+        visited = set()
+        self.build_topo(visited, self, topo)
+
+        self.grad = np.ones_like(self.data)
+
+        for node in reversed(topo):
+            node._backward()
